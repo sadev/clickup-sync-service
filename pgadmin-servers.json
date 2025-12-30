@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "ClickUp Database",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "clickup_sync",
+      "Username": "clickup",
+      "SSLMode": "prefer",
+      "PassFile": "/var/lib/pgadmin/pgpass"
+    }
+  }
+}

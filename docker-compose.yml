@@ -1,0 +1,117 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: clickup-postgres
+    environment:
+      - POSTGRES_DB=clickup_sync
+      - POSTGRES_USER=clickup
+      - POSTGRES_PASSWORD=clickup_secure_pass_2025
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clickup -d clickup_sync"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - clickup-network
+
+  # pgAdmin 4 - Database Administration
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: clickup-pgadmin
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@admin.com
+      - PGADMIN_DEFAULT_PASSWORD=admin
+      - PGADMIN_CONFIG_SERVER_MODE=False
+      - PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED=False
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin-servers.json:/pgadmin4/servers.json:ro
+    configs:
+      - source: pgpass
+        target: /tmp/pgpassfile
+        mode: 0600
+    entrypoint: >
+      /bin/sh -c "
+      cp /tmp/pgpassfile /var/lib/pgadmin/pgpass;
+      chmod 600 /var/lib/pgadmin/pgpass;
+      /entrypoint.sh
+      "
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    networks:
+      - clickup-network
+
+  # ClickUp Simulator (with UI)
+  clickup-simulator:
+    build: ./clickup-simulator
+    container_name: clickup-simulator
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - WEBHOOK_SECRET=wh_secret_7f8e9d6c5b4a3210
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - clickup-network
+
+  # ClickUp Sync Service (Webhook Ingestion)
+  clickup-sync-service:
+    build: ./clickup-sync-service
+    container_name: clickup-sync-service
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - WEBHOOK_SECRET=wh_secret_7f8e9d6c5b4a3210
+      - SIMULATOR_URL=http://clickup-simulator:3000
+      - SERVICE_URL=http://clickup-sync-service:4000
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=clickup_sync
+      - POSTGRES_USER=clickup
+      - POSTGRES_PASSWORD=clickup_secure_pass_2025
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickup-simulator:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:4000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - clickup-network
+
+volumes:
+  postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+networks:
+  clickup-network:
+    driver: bridge
+
+configs:
+  pgpass:
+    file: ./pgadmin-pgpass

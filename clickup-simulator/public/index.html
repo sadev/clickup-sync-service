@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClickUp Simulator - Webhook Testing</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    header {
+      background: white;
+      padding: 20px 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    
+    h1 {
+      color: #333;
+      font-size: 28px;
+      margin-bottom: 5px;
+    }
+    
+    .subtitle {
+      color: #666;
+      font-size: 14px;
+    }
+    
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .card h2 {
+      color: #333;
+      font-size: 18px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #667eea;
+      padding-bottom: 10px;
+    }
+    
+    .checkbox-group {
+      margin-bottom: 15px;
+    }
+    
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      background: #f7f7f7;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 10px;
+    }
+    
+    .checkbox-label:hover {
+      background: #efefef;
+    }
+    
+    .checkbox-label input {
+      margin-right: 12px;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+    
+    .checkbox-text {
+      flex: 1;
+    }
+    
+    .checkbox-text strong {
+      color: #333;
+      display: block;
+      margin-bottom: 3px;
+    }
+    
+    .checkbox-text small {
+      color: #666;
+      font-size: 12px;
+    }
+    
+    .input-group {
+      margin-bottom: 15px;
+    }
+    
+    .input-group label {
+      display: block;
+      color: #555;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    
+    .input-group input,
+    .input-group select {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    
+    .button {
+      width: 100%;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 10px;
+    }
+    
+    .button-primary {
+      background: #667eea;
+      color: white;
+    }
+    
+    .button-primary:hover {
+      background: #5568d3;
+    }
+    
+    .button-secondary {
+      background: #48bb78;
+      color: white;
+    }
+    
+    .button-secondary:hover {
+      background: #38a169;
+    }
+    
+    .button-danger {
+      background: #f56565;
+      color: white;
+    }
+    
+    .button-danger:hover {
+      background: #e53e3e;
+    }
+    
+    .status {
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 15px;
+    }
+    
+    .status-success {
+      background: #c6f6d5;
+      color: #22543d;
+      border: 1px solid #9ae6b4;
+    }
+    
+    .status-error {
+      background: #fed7d7;
+      color: #742a2a;
+      border: 1px solid #fc8181;
+    }
+    
+    .webhooks-list {
+      max-height: 200px;
+      overflow-y: auto;
+      margin-bottom: 15px;
+    }
+    
+    .webhook-item {
+      padding: 10px;
+      background: #f7f7f7;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    
+    .webhook-url {
+      color: #555;
+      word-break: break-all;
+      flex: 1;
+    }
+    
+    .webhook-remove {
+      background: #f56565;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-left: 10px;
+    }
+    
+    .history-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .history-item {
+      padding: 12px;
+      background: #f7f7f7;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      border-left: 4px solid #667eea;
+    }
+    
+    .history-item.downtime {
+      border-left-color: #f56565;
+      background: #fff5f5;
+    }
+    
+    .history-item.blocked,
+    .history-item.system {
+      border-left-color: #a0aec0;
+      background: #f7fafc;
+    }
+    
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    
+    .history-details {
+      color: #666;
+      font-size: 12px;
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 5px;
+      margin-top: 5px;
+    }
+    
+    .badge-duplicate {
+      background: #ffd93d;
+      color: #744210;
+    }
+    
+    .badge-order {
+      background: #b794f6;
+      color: #322659;
+    }
+    
+    .badge-downtime {
+      background: #fc8181;
+      color: #742a2a;
+    }
+    
+    .badge-stopped {
+      background: #a0aec0;
+      color: #2d3748;
+    }
+
+    .badge-blocked {
+      background: #e2e8f0;
+      color: #4a5568;
+    }
+    
+    .full-width {
+      grid-column: 1 / -1;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔧 ClickUp Simulator</h1>
+      <p class="subtitle">Webhook Testing & Simulation Dashboard</p>
+      <div style="margin-top: 15px;">
+        <button id="toggleSimBtn" class="button button-primary" onclick="toggleSimulation()" style="width: auto; font-size: 16px; padding: 12px 30px;">
+          <span id="simStatusIcon">⏸️</span> <span id="simStatusText">Stop Simulation</span>
+        </button>
+        <span id="simStatusBadge" style="margin-left: 15px; padding: 8px 16px; background: #48bb78; color: white; border-radius: 6px; font-weight: 600;">
+          🟢 Running
+        </span>
+      </div>
+    </header>
+    
+    <div class="grid">
+      <!-- Simulation Configuration -->
+      <div class="card">
+        <h2>⚙️ Simulation Configuration</h2>
+        
+        <div class="checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="duplicates" onchange="updateSimulation()">
+            <div class="checkbox-text">
+              <strong>Duplicates</strong>
+              <small>Send the same event multiple times</small>
+            </div>
+          </label>
+          
+          <div id="duplicateConfig" style="display: none; padding-left: 30px; margin-bottom: 10px;">
+            <div class="input-group">
+              <label>Number of duplicates:</label>
+              <input type="number" id="duplicateCount" value="2" min="2" max="5" onchange="updateSimulation()">
+            </div>
+          </div>
+          
+          <label class="checkbox-label">
+            <input type="checkbox" id="missedWebhooks" onchange="updateSimulation()">
+            <div class="checkbox-text">
+              <strong>Missed Webhooks</strong>
+              <small>Simulate missed events (webhooks not sent, but tasks exist)</small>
+            </div>
+          </label>
+          
+          <label class="checkbox-label">
+            <input type="checkbox" id="apiDowntime" onchange="updateSimulation()">
+            <div class="checkbox-text">
+              <strong>API Downtime</strong>
+              <small>Task GET APIs return 503 (webhooks still sent)</small>
+            </div>
+          </label>
+        </div>
+        
+        <div id="statusMessage"></div>
+      </div>
+      
+      <!-- Webhook Management -->
+      <div class="card">
+        <h2>🔗 Webhook Endpoints</h2>
+        
+        <div class="input-group">
+          <label>Webhook URL:</label>
+          <input type="text" id="webhookUrl" placeholder="https://your-endpoint.com/webhook">
+        </div>
+        
+        <button class="button button-secondary" onclick="registerWebhook()">➕ Register Webhook</button>
+        
+        <div class="webhooks-list" id="webhooksList">
+          <div class="empty-state">No webhooks registered</div>
+        </div>
+      </div>
+      
+      <!-- Manual Trigger -->
+      <div class="card">
+        <h2>🚀 Trigger Webhook Event</h2>
+        
+        <div class="input-group">
+          <label>Task ID:</label>
+          <input type="text" id="taskId" value="TASK-1001">
+        </div>
+        
+        <div class="input-group">
+          <label>Workspace ID:</label>
+          <input type="text" id="workspaceId" value="WS-100" disabled style="background-color: #f5f5f5; cursor: not-allowed;">
+          <small style="color: #999; font-size: 12px; margin-top: 5px; display: block;">Single-tenant workspace (fixed)</small>
+        </div>
+        
+        <div class="input-group">
+          <label>Event Type:</label>
+          <select id="eventType" style="padding: 10px; border: 1px solid #ddd; border-radius: 5px; width: 100%;">
+            <option value="updated">Task Updated</option>
+            <option value="created">Task Created</option>
+            <option value="deleted">Task Deleted</option>
+          </select>
+        </div>
+        
+        <button class="button button-primary" onclick="triggerWebhook()">📤 Trigger Event</button>
+        
+        <div id="triggerStatus"></div>
+      </div>
+      
+      <!-- Event History -->
+      <div class="card full-width">
+        <h2>📜 Event History</h2>
+        
+        <button class="button button-danger" onclick="clearHistory()" style="width: auto; margin-bottom: 15px;">🗑️ Clear History</button>
+        
+        <div class="history-list" id="historyList">
+          <div class="empty-state">No events yet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    function showTriggerStatus(message, isError = false) {
+      const statusDiv = document.getElementById('triggerStatus');
+      statusDiv.innerHTML = `<div class="status ${isError ? 'status-error' : 'status-success'}">${message}</div>`;
+      setTimeout(() => statusDiv.innerHTML = '', 5000);
+    }
+    
+    async function triggerWebhook() {
+      if (!isRunning) {
+        showTriggerStatus('✗ Simulation is stopped. Start simulation first.', true);
+        return;
+      }
+      
+      const taskId = document.getElementById('taskId').value.trim();
+      const workspaceId = document.getElementById('workspaceId').value.trim();
+      const eventType = document.getElementById('eventType').value;
+      
+      if (!taskId || !workspaceId) {
+        showTriggerStatus('✗ Please enter task ID and workspace ID', true);
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/simulation/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ taskId, workspaceId, eventType })
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+          if (result.delivered) {
+            showTriggerStatus(`✓ Event triggered! ${result.message || ''}`);
+          } else {
+            showTriggerStatus(`⚠️ ${result.message || 'Event was blocked'}`, true);
+          }
+          setTimeout(loadHistory, 500);
+        } else {
+          showTriggerStatus(`✗ ${result.message || 'Failed to trigger event'}`, true);
+        }
+      } catch (error) {
+        showTriggerStatus('✗ Failed to trigger event', true);
+      }
+    }
+    
+    let config = {
+      duplicates: false,
+      downtime: false,
+      duplicateCount: 2
+    };
+    
+    let isRunning = true;
+    
+    // Initialize
+    loadConfig();
+    loadWebhooks();
+    loadHistory();
+    loadStatus();
+    
+    // Auto-refresh
+    setInterval(loadHistory, 2000);
+    setInterval(loadWebhooks, 3000);
+    setInterval(loadStatus, 2000);
+    
+    function showStatus(message, isError = false) {
+      const statusDiv = document.getElementById('statusMessage');
+      statusDiv.innerHTML = `<div class="status ${isError ? 'status-error' : 'status-success'}">${message}</div>`;
+      setTimeout(() => statusDiv.innerHTML = '', 3000);
+    }
+    
+    async function loadStatus() {
+      try {
+        const response = await fetch('/api/simulation/status');
+        const status = await response.json();
+        isRunning = status.running;
+        
+        const btn = document.getElementById('toggleSimBtn');
+        const icon = document.getElementById('simStatusIcon');
+        const text = document.getElementById('simStatusText');
+        const badge = document.getElementById('simStatusBadge');
+        
+        if (isRunning) {
+          icon.textContent = '⏸️';
+          text.textContent = 'Stop Simulation';
+          badge.innerHTML = '🟢 Running';
+          badge.style.background = '#48bb78';
+          btn.className = 'button button-danger';
+        } else {
+          icon.textContent = '▶️';
+          text.textContent = 'Start Simulation';
+          badge.innerHTML = '🔴 Stopped';
+          badge.style.background = '#f56565';
+          btn.className = 'button button-secondary';
+        }
+      } catch (error) {
+        console.error('Failed to load status:', error);
+      }
+    }
+    
+    async function toggleSimulation() {
+      const endpoint = isRunning ? '/api/simulation/stop' : '/api/simulation/start';
+      const action = isRunning ? 'stopped' : 'started';
+      
+      try {
+        const response = await fetch(endpoint, { method: 'POST' });
+        const result = await response.json();
+        
+        if (response.ok) {
+          showStatus(`✓ Simulation ${action}`);
+          await loadStatus();
+          setTimeout(loadHistory, 500);
+        } else {
+          showStatus(`✗ Failed to ${action.slice(0, -2)} simulation`, true);
+        }
+      } catch (error) {
+        showStatus(`✗ Failed to ${action.slice(0, -2)} simulation`, true);
+      }
+    }
+    
+    async function loadConfig() {
+      try {
+        const response = await fetch('/api/simulation/config');
+        config = await response.json();
+        
+        document.getElementById('duplicates').checked = config.duplicates;
+        document.getElementById('duplicateCount').value = config.duplicateCount;
+        document.getElementById('missedWebhooks').checked = config.missedWebhooks || false;
+        document.getElementById('apiDowntime').checked = config.apiDowntime || false;
+        document.getElementById('duplicateCount').value = config.duplicateCount;
+        document.getElementById('orderDelay').value = config.orderDelay;
+        document.getElementById('downtimeChance').value = Math.round(config.downtimeChance * 100);
+        
+        toggleConfigSections();
+      } catch (error) {
+        console.error('Failed to load config:', error);
+      }
+    }
+    
+    function toggleConfigSections() {
+      document.getElementById('duplicateConfig').style.display = 
+        document.getElementById('duplicates').checked ? 'block' : 'none';
+    }
+    
+    async function updateSimulation() {
+      toggleConfigSections();
+      
+      const newConfig = {
+        duplicates: document.getElementById('duplicates').checked,
+        missedWebhooks: document.getElementById('missedWebhooks').checked,
+        apiDowntime: document.getElementById('apiDowntime').checked,
+        duplicateCount: parseInt(document.getElementById('duplicateCount').value)
+      };
+      
+      try {
+        await fetch('/api/simulation/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newConfig)
+        });
+        
+        config = newConfig;
+        showStatus('✓ Configuration updated');
+      } catch (error) {
+        showStatus('✗ Failed to update configuration', true);
+      }
+    }
+    
+    async function loadWebhooks() {
+      try {
+        const response = await fetch('/webhooks');
+        const data = await response.json();
+        
+        const listDiv = document.getElementById('webhooksList');
+        if (data.webhooks.length === 0) {
+          listDiv.innerHTML = '<div class="empty-state">No webhooks registered</div>';
+        } else {
+          listDiv.innerHTML = data.webhooks.map(url => `
+            <div class="webhook-item">
+              <span class="webhook-url">${url}</span>
+              <button class="webhook-remove" onclick="unregisterWebhook('${url}')">Remove</button>
+            </div>
+          `).join('');
+        }
+      } catch (error) {
+        console.error('Failed to load webhooks:', error);
+      }
+    }
+    
+    async function registerWebhook() {
+      const url = document.getElementById('webhookUrl').value.trim();
+      
+      if (!url) {
+        showStatus('✗ Please enter a webhook URL', true);
+        return;
+      }
+      
+      try {
+        const response = await fetch('/webhooks/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        
+        if (response.ok) {
+          document.getElementById('webhookUrl').value = '';
+          loadWebhooks();
+          showStatus('✓ Webhook registered');
+        } else {
+          const error = await response.json();
+          showStatus(`✗ ${error.message || 'Failed to register webhook'}`, true);
+        }
+      } catch (error) {
+        showStatus('✗ Failed to register webhook', true);
+      }
+    }
+    
+    async function unregisterWebhook(url) {
+      try {
+        await fetch('/webhooks/unregister', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        
+        loadWebhooks();
+        showStatus('✓ Webhook removed');
+      } catch (error) {
+        showStatus('✗ Failed to remove webhook', true);
+      }
+    }
+    
+    async function loadHistory() {
+      try {
+        const response = await fetch('/api/simulation/history');
+        const history = await response.json();
+        
+        const listDiv = document.getElementById('historyList');
+        if (history.length === 0) {
+          listDiv.innerHTML = '<div class="empty-state">No events yet</div>';
+        } else {
+          listDiv.innerHTML = history.map(item => {
+            const badges = item.simulations ? item.simulations.map(sim => {
+              const badgeClass = sim === 'duplicates' ? 'badge-duplicate' : 
+                                 sim === 'missed-webhook' ? 'badge-downtime' :
+                                 sim === 'stopped' ? 'badge-stopped' : 'badge-downtime';
+              return `<span class="badge ${badgeClass}">${sim}</span>`;
+            }).join('') : '';
+            
+            const isMissed = item.type === 'missed';
+            const isBlocked = item.type === 'blocked';
+            const isSystem = item.type === 'system';
+            
+            let itemClass = '';
+            let icon = '✓';
+            if (isMissed) {
+              itemClass = 'downtime';
+              icon = '❌';
+            } else if (isBlocked) {
+              itemClass = 'blocked';
+              icon = '⛔';
+            } else if (isSystem) {
+              itemClass = 'system';
+              icon = '🔄';
+            }
+            
+            return `
+              <div class="history-item ${itemClass}">
+                <div class="history-header">
+                  <span>${item.eventType || item.message || 'System'} ${icon}</span>
+                  <span>${new Date(item.timestamp).toLocaleTimeString()}</span>
+                </div>
+                <div class="history-details">
+                  ${item.eventId ? `Event ID: ${item.eventId}` : ''} 
+                  ${item.attempt ? `(Attempt ${item.attempt})` : ''}
+                  ${item.message && !isSystem ? '<br>' + item.message : ''}
+                </div>
+                ${badges ? `<div>${badges}</div>` : ''}
+              </div>
+            `;
+          }).join('');
+        }
+      } catch (error) {
+        console.error('Failed to load history:', error);
+      }
+    }
+    
+    async function clearHistory() {
+      try {
+        await fetch('/api/simulation/history', {
+          method: 'DELETE'
+        });
+        loadHistory();
+        showStatus('✓ History cleared');
+      } catch (error) {
+        showStatus('✗ Failed to clear history', true);
+      }
+    }
+  </script>
+</body>
+</html>

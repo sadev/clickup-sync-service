@@ -1,0 +1,23 @@
+{
+  "name": "clickup-simulator",
+  "version": "1.0.0",
+  "description": "ClickUp API simulator with webhook support and testing UI",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f"
+  },
+  "keywords": ["clickup", "simulator", "webhook", "testing"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "axios": "^1.6.2"
+  }
+}
